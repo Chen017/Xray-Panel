@@ -169,11 +169,28 @@ apply_schema_migration() {
     fi
     migrate_dual_stack_listeners || return 1
     migrate_node_entrypoints || return 1
+    migrate_xhttp_xmux || return 1
     # Keep private refusal ahead of legacy user routes and failover loopback routes.
     json=$(jq '.routing.domainStrategy = "IPOnDemand" | .routing.rules = ([{"type":"field","ip":["geoip:private"],"outboundTag":"block"}] +
         [(.routing.rules // [])[] | select((.outboundTag == "block" and .ip == ["geoip:private"]) | not)])' "$is_config_json") || return 1
     atomic_json "$is_config_json" "$json" || return 1
-    printf '%s\n' 4 > "${is_config_json%/*}/.schema-version"
+    printf '%s\n' 5 > "${is_config_json%/*}/.schema-version"
+}
+
+migrate_xhttp_xmux() {
+    local file json
+    for file in "$is_conf_dir"/*.json; do
+        [[ -f "$file" ]] || continue
+        json=$(jq '
+            (.inbounds[]? | select(.protocol=="vless" and .streamSettings.network=="xhttp" and
+                ((.tag // "") | test("^local_xhttp_(stream_up|port_[0-9]+|[0-9a-f]{16})$")) and
+                (.streamSettings.xhttpSettings.xmux | type == "object") and
+                .streamSettings.xhttpSettings.xmux.maxConcurrency == "16-32" and
+                (.streamSettings.xhttpSettings.xmux | has("maxConnections") | not)
+            )).streamSettings.xhttpSettings.xmux |= (del(.maxConcurrency) | .maxConnections = "2-3")
+        ' "$file") || return 1
+        atomic_json "$file" "$json" || return 1
+    done
 }
 
 migrate_node_entrypoints() {
@@ -195,6 +212,6 @@ migrate_node_entrypoints() {
 }
 
 migrate_installation() {
-    [[ $(cat "$is_core_dir/.schema-version" 2>/dev/null) == 4 ]] && return 0
+    [[ $(cat "$is_core_dir/.schema-version" 2>/dev/null) == 5 ]] && return 0
     config_transaction apply_schema_migration
 }

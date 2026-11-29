@@ -24,7 +24,7 @@ def reality($family; $sni; $sid):
         xPaddingBytes:"100-1000", xPaddingObfsMode:true, xPaddingPlacement:"queryInHeader",
         xPaddingMethod:"tokenish", xPaddingKey:"x_padding", xPaddingHeader:"Referer",
         sessionPlacement:"path", seqPlacement:"path", scStreamUpServerSecs:"20-80",
-        xmux:{maxConcurrency:"16-32", cMaxReuseTimes:0, hMaxRequestTimes:"600-900",
+        xmux:{maxConnections:"2-3", cMaxReuseTimes:0, hMaxRequestTimes:"600-900",
               hMaxReusableSecs:"1800-3000", hKeepAlivePeriod:0}
     }},
     sniffing:{enabled:true, destOverride:["http","tls","quic"], routeOnly:true}

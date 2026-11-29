@@ -30,7 +30,7 @@ export function keypair() {
   return {privateKey:privateKey.export({type:'pkcs8',format:'der'}).subarray(-32).toString('base64url'),publicKey:publicKey.export({type:'spki',format:'der'}).subarray(-32).toString('base64url')};
 }
 function verifyKeypair(s){const privateKey=createPrivateKey({key:Buffer.concat([Buffer.from('302e020100300506032b656e04220420','hex'),Buffer.from(s.privateKey,'base64url')]),format:'der',type:'pkcs8'});if(createPublicKey(privateKey).export({type:'spki',format:'der'}).subarray(-32).toString('base64url')!==s.publicKey)throw Error('REALITY 公钥与私钥不匹配');}
-export const defaultXhttp = () => ({mode:'stream-up',host:'',path:'/api/v3/updates',uplinkHTTPMethod:'PUT',noGRPCHeader:true,noSSEHeader:true,xPaddingBytes:'100-1000',xPaddingObfsMode:true,xPaddingPlacement:'queryInHeader',xPaddingMethod:'tokenish',xPaddingKey:'x_padding',xPaddingHeader:'Referer',sessionPlacement:'path',seqPlacement:'path',scStreamUpServerSecs:'20-80',xmux:{maxConcurrency:'16-32',cMaxReuseTimes:0,hMaxRequestTimes:'600-900',hMaxReusableSecs:'1800-3000',hKeepAlivePeriod:0}});
+export const defaultXhttp = () => ({mode:'stream-up',host:'',path:'/api/v3/updates',uplinkHTTPMethod:'PUT',noGRPCHeader:true,noSSEHeader:true,xPaddingBytes:'100-1000',xPaddingObfsMode:true,xPaddingPlacement:'queryInHeader',xPaddingMethod:'tokenish',xPaddingKey:'x_padding',xPaddingHeader:'Referer',sessionPlacement:'path',seqPlacement:'path',scStreamUpServerSecs:'20-80',xmux:{maxConnections:'2-3',cMaxReuseTimes:0,hMaxRequestTimes:'600-900',hMaxReusableSecs:'1800-3000',hKeepAlivePeriod:0}});
 export const privateBlock = () => ({type:'field',ip:['geoip:private'],outboundTag:'block'});
 export const baseBlocks = () => [{type:'field',domain:['geosite:cn'],outboundTag:'block'},{type:'field',ip:['geoip:cn'],outboundTag:'block'},{type:'field',protocol:['bittorrent'],outboundTag:'block'}];
 export const managedInbounds = file => (file.inbounds??[]).filter(i=>i.protocol==='vless'&&(i.streamSettings?.security==='reality'||i.streamSettings?.network==='xhttp'));
@@ -46,6 +46,8 @@ export function migrateNodeEntrypoints(bundle) {
     if(!inner.length)continue;
     const x=inner[0],old=x.listen;
     x.tag=tag;x.listen=socket;
+    const xmux=x.streamSettings?.xhttpSettings?.xmux;
+    if(xmux&&typeof xmux==='object'&&!Array.isArray(xmux)&&xmux.maxConcurrency==='16-32'&&!Object.hasOwn(xmux,'maxConnections')){delete xmux.maxConcurrency;xmux.maxConnections='2-3';}
     for(const i of managedInbounds(file))for(const fallback of i.settings?.fallbacks??[])if(fallback.dest===old||fallback.dest==='@xhttp_inner')fallback.dest=socket;
   }
   return bundle;
@@ -326,7 +328,7 @@ function providerEntries(node,applied,device,master,sourceFile) {
     }
     const p={name:customName||defaultName,type:'vless',...transport(family),uuid,udp:true,tfo:true,mptcp:true,'packet-encoding':'xudp',encryption:'none'};
     if(mode.startsWith('vision')){p.network='tcp';p.flow='xtls-rprx-vision';}
-    else {p.network='xhttp';p['xhttp-opts']={...mihomoXhttp(s.xhttp),host:s.xhttp.host||sni(family),path:s.path};if(split)p['xhttp-opts']['download-settings']={...transport(down),host:s.xhttp.host||sni(down),path:s.path,'reuse-settings':{'max-concurrency':'8-16','c-max-reuse-times':0,'h-max-request-times':'300-600','h-max-reusable-secs':'2400-3600','h-keep-alive-period':0}};}
+    else {p.network='xhttp';const xhttpOpts={...mihomoXhttp(s.xhttp),host:s.xhttp.host||sni(family),path:s.path};if(split)xhttpOpts['download-settings']={...transport(down),host:s.xhttp.host||sni(down),path:s.path,'reuse-settings':{'max-connections':'3-4','c-max-reuse-times':0,'h-max-request-times':'300-600','h-max-reusable-secs':'2400-3600','h-keep-alive-period':0}};else{if(xhttpOpts.mode==='stream-up')xhttpOpts.mode='stream-one';if(xhttpOpts['reuse-settings']?.['max-connections']==='2-3')xhttpOpts['reuse-settings']={...xhttpOpts['reuse-settings'],'max-connections':'3-4'};}p['xhttp-opts']=xhttpOpts;}
     let natGuardKey;
     if(usesNat){
       natGuardKey=guardKey;

@@ -1,6 +1,6 @@
 #!/bin/bash
 set -o pipefail
 
-is_sh_ver=v2.7.17
+is_sh_ver=v2.7.18
 
 . /usr/local/etc/xray/sh/src/init.sh

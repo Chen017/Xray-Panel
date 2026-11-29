@@ -108,4 +108,10 @@ safe_update() (
     fi
     completed=1
     _ok "$kind 已更新到 $version"
+    if [[ $kind == sh && -f "$is_config_json" && -x "$is_core_bin" && -f "$is_sh_dir/src/maintenance.sh" ]]; then
+        exec {operation_fd}>&-
+        # shellcheck source=/dev/null
+        . "$is_sh_dir/src/maintenance.sh"
+        migrate_installation || warn "配置迁移未完成，原配置已保留；请查看诊断结果后重试"
+    fi
 )

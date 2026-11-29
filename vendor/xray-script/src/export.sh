@@ -256,7 +256,7 @@ ${split_top_dialer}  reality-opts:
     session-placement: path
     seq-placement: path
     reuse-settings:
-      max-concurrency: "16-32"
+      max-connections: "2-3"
       c-max-reuse-times: 0
       h-max-request-times: "600-900"
       h-max-reusable-secs: "1800-3000"
@@ -275,7 +275,7 @@ ${split_download_dialer}      server: "$downlink_ip"
       host: $downlink_sni
       path: $v4_path
       reuse-settings:
-        max-concurrency: "8-16"
+        max-connections: "3-4"
         c-max-reuse-times: 0
         h-max-request-times: "300-600"
         h-max-reusable-secs: "2400-3600"
@@ -317,7 +317,7 @@ ${single_dialer}  reality-opts:
     public-key: $is_public_key
     short-id: $(yaml_string "$single_sid")
   xhttp-opts:
-    mode: stream-up
+    mode: stream-one
     host: $single_sni
     path: $v4_path
     uplink-http-method: PUT
@@ -331,7 +331,7 @@ ${single_dialer}  reality-opts:
     session-placement: path
     seq-placement: path
     reuse-settings:
-      max-concurrency: "16-32"
+      max-connections: "3-4"
       c-max-reuse-times: 0
       h-max-request-times: "600-900"
       h-max-reusable-secs: "1800-3000"
