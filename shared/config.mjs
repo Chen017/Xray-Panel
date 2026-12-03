@@ -343,7 +343,7 @@ function providerEntries(node,applied,device,master,sourceFile) {
       }
     }
     const window=device.downloadWindows?.[key];
-    if(split&&Number.isInteger(window)&&window>0&&window<=H2_WINDOW_MAX)p['xhttp-opts']['download-settings']['h2-max-receive-buffer-per-stream']=window;
+    if(split&&Number.isInteger(window)&&window>0&&window<=H2_WINDOW_MAX)p['xhttp-opts']['download-settings']['max-receive-buffer-per-stream']=window;
     result.push({proxy:p,key,nodeId:node.id,file,route,mode,defaultName,customName,entryTarget,natGuardKey});
   }
   return result;

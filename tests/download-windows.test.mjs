@@ -7,7 +7,7 @@ import {fixtureBundle,settings,testSystem} from './helpers.mjs';
 import {compileDevices,providerProxies,providerNameEntries,newBundle,patchRouting,hashBundle} from '../shared/config.mjs';
 import {MIB,parseH2Window,formatH2Window,H2_WINDOW_MAX} from '../shared/h2-window.mjs';
 
-test('M inputs become bounded integer bytes accepted by the fork',()=>{
+test('M inputs become bounded integer bytes accepted by Mihomo',()=>{
   for(const [value,bytes] of [['1M',MIB],['10M',10*MIB],['1.5M',1.5*MIB],[' 8m ',8*MIB],['2',2*MIB],['2047M',2047*MIB]])assert.equal(parseH2Window(value),bytes);
   assert.equal(parseH2Window(`${H2_WINDOW_MAX/MIB}M`),H2_WINDOW_MAX);
   for(const bytes of [1,10,1048575,MIB,10*MIB,H2_WINDOW_MAX])assert.equal(parseH2Window(formatH2Window(bytes)),bytes);
@@ -27,13 +27,13 @@ test('windows distinguish devices, files and routes while preserving downloads a
   const actual=providerProxies(node,deployed,d,master);
   for(let i=0;i<entries.length;i++){
     const expected=structuredClone(original[i]),bytes=entries[i].mode==='split'?d.downloadWindows[entries[i].key]:undefined;
-    if(bytes)expected['xhttp-opts']['download-settings']['h2-max-receive-buffer-per-stream']=bytes;
+    if(bytes)expected['xhttp-opts']['download-settings']['max-receive-buffer-per-stream']=bytes;
     assert.deepEqual(actual[i],expected);
   }
   assert.deepEqual(providerProxies(node,deployed,other,master),providerProxies(node,deployed,{...other,downloadWindows:{}},master));
   assert.deepEqual(compileDevices(base,node,[d,other],master),deployed);
   const renamed={...node,subscriptionNames:{[split[0].key]:'新名称'}};
-  assert.equal(providerProxies(renamed,deployed,d,master).find(p=>p.name==='新名称')['xhttp-opts']['download-settings']['h2-max-receive-buffer-per-stream'],MIB);
+  assert.equal(providerProxies(renamed,deployed,d,master).find(p=>p.name==='新名称')['xhttp-opts']['download-settings']['max-receive-buffer-per-stream'],MIB);
   delete d.downloadWindows;assert.deepEqual(providerProxies(node,deployed,d,master),original);
 });
 
@@ -55,7 +55,7 @@ test('API persists per-device windows into preview and encrypted provider withou
     assert.equal((await save({})).status,409,'stale save must not overwrite newer data');
     assert.equal((await s.call(endpoint)).body.windows[key],10*MIB);
     const preview=YAML.parse((await s.call(`/devices/${d.device.id}/preview`)).body).proxies;
-    assert.equal(preview[0]['xhttp-opts']['download-settings']['h2-max-receive-buffer-per-stream'],10*MIB);
+    assert.equal(preview[0]['xhttp-opts']['download-settings']['max-receive-buffer-per-stream'],10*MIB);
     const response=await fetch(d.url,{headers:{Authorization:`Bearer ${d.token}`}});assert.equal(response.status,200);
     const dec=new age.Decrypter();dec.addIdentity(identity);assert.deepEqual(YAML.parse(await dec.decrypt(age.armor.decode(await response.text()),'text')).proxies,preview);
     assert.equal(hashBundle(s.store.get('node',n.id)),before,'window writes must not alter node or deployment state');
@@ -69,7 +69,7 @@ test('API persists per-device windows into preview and encrypted provider withou
     assert.equal((await s.call(endpoint,'PUT',{revision:1,windows:{}})).status,200);
     assert.equal(hashBundle(s.store.get('node',n.id)),savedHash);
     assert.equal((await s.call(endpoint)).body.revision,2);
-    assert.ok(!((await s.call(`/devices/${d.device.id}/preview`)).body).includes('h2-max-receive-buffer-per-stream'));
+    assert.ok(!((await s.call(`/devices/${d.device.id}/preview`)).body).includes('max-receive-buffer-per-stream'));
     assert.equal((await s.call(endpoint,'PUT',{revision:2,windows:{[key]:H2_WINDOW_MAX}})).status,200);
     await s.call(`/devices/${d.device.id}/revoke`,'POST',{});
     assert.equal((await s.call(endpoint,'PUT',{revision:3,windows:{}})).status,409);

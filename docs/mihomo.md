@@ -108,10 +108,10 @@ xhttp-opts:
   # 原有字段保留
   download-settings:
     # 原有下载连接字段保留
-    h2-max-receive-buffer-per-stream: 10485760
+    max-receive-buffer-per-stream: 10485760
 ```
 
-需要使用支持该字段的 [Mihomo fork](https://github.com/Chen017/mihomo)。数值须大于 0，转换后不超过 2147483647 字节。关闭开关会移除此设备相应节点的参数，沿用核心默认行为。本设置通过 Mihomo YAML Provider 下发，作用于双栈分离的下载连接。
+需要使用支持该字段的 Mihomo（上游 PR #3331 已合并）或对应 [Mihomo fork](https://github.com/Chen017/mihomo)。数值须大于 0，转换后不超过 2147483647 字节。关闭开关会移除此设备相应节点的参数，沿用核心默认行为。本设置通过 Mihomo YAML Provider 下发，作用于双栈分离的下载连接。
 
 设置只影响所选设备，保存后手动刷新 provider 或等待订阅自动刷新即可；无需部署 Xray 或更新 Agent。改名和排序不会改变设置对应的节点。较大窗口可能改善吞吐，也可能增加内存和满载延迟，需要按链路实测。
 

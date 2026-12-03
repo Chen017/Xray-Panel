@@ -14,8 +14,8 @@ export function DeviceWindows({device,onClose}:{device:{id:string;name:string};o
     }catch(e){setError((e as Error).message);}finally{setBusy(false);}
   }
   return <Modal opened onClose={onClose} title={`${device.name} · 下行 H2 窗口`} size="lg"><Stack>
-    <Alert color="cyan">每条 XHTTP 双栈分离节点可独立启用，仅作用于这台设备。需要使用支持该参数的 Mihomo fork；保存后刷新订阅即可生效。</Alert>
-    <Text size="sm" c="dimmed">1M = 1048576 字节。仅在 download-settings 内添加 h2-max-receive-buffer-per-stream；关闭则不添加。单栈 XHTTP 和 Vision 不适用此处设置。较大窗口可能增加内存和满载延迟，速度收益取决于链路。</Text>
+    <Alert color="cyan">每条 XHTTP 双栈分离节点可独立启用，仅作用于这台设备。需要使用支持该参数的 Mihomo 核心；保存后刷新订阅即可生效。</Alert>
+    <Text size="sm" c="dimmed">1M = 1048576 字节。仅在 download-settings 内添加 max-receive-buffer-per-stream；关闭则不添加。单栈 XHTTP 和 Vision 不适用此处设置。较大窗口可能增加内存和满载延迟，速度收益取决于链路。</Text>
     {error&&<Alert color="red">{error}</Alert>}
     {!data&&!error&&<Loader/>}
     {data?.entries.length===0&&<Text c="dimmed">暂无已授权的 XHTTP 双栈分离节点，请先在“修改权限”中选择该连接方式，并导入节点配置。</Text>}
